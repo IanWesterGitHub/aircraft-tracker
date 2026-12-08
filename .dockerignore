@@ -1,0 +1,15 @@
+.git
+.github
+data/
+media/
+*.db
+.env
+*.env
+compose.yaml
+compose.example.yaml
+docker-compose.yml
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+README.md

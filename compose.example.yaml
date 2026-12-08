@@ -1,0 +1,33 @@
+# Example Docker Compose / Dockhand stack.
+# Copy to compose.yaml (which is gitignored) and fill in your own values.
+# Never commit real X API credentials.
+services:
+  aircraft-tracker:
+    image: ghcr.io/ianwestergithub/aircraft-tracker:latest
+    container_name: aircraft-tracker
+    restart: unless-stopped
+    environment:
+      # --- Required ---
+      WATCHLIST: "G-ABCD, N12345, ZZ336"
+      CONTACT: "you@example.com"
+
+      # --- Optional (defaults shown) ---
+      POLL_INTERVAL_SECONDS: "300"
+      POST_DELAY_SECONDS: "600"
+      MEDIA_CARD: "true"
+      CARD_LAYOUT: "landscape"   # or "portrait"
+      AIRCRAFT_PHOTOS: "true"
+      # HOME_BASES: "RAF Odiham:51.2341:-0.9428:3"
+      # MARKER_ICON: "/app/data/marker.png"
+      # MARKER_ICON_CREDIT: "Icon: Artist Name"
+
+      # --- Posting to X (leave POST_TO_X false to only write to the log) ---
+      POST_TO_X: "false"
+      # X_ACCOUNT_NAME: "@YourBotAccount"
+      # X_API_KEY: ""
+      # X_API_SECRET: ""
+      # X_ACCESS_TOKEN: ""
+      # X_ACCESS_TOKEN_SECRET: ""
+    volumes:
+      # Database, place names and card images. Put a MARKER_ICON here too.
+      - ./data:/app/data
