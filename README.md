@@ -1,5 +1,9 @@
 # Aircraft Tracker
 
+[![Build and publish image](https://github.com/IanWesterGitHub/aircraft-tracker/actions/workflows/docker.yml/badge.svg?branch=main)](https://github.com/IanWesterGitHub/aircraft-tracker/actions/workflows/docker.yml)
+[![License: MIT](https://img.shields.io/github/license/IanWesterGitHub/aircraft-tracker)](LICENSE)
+[![Image on GHCR](https://img.shields.io/badge/image-ghcr.io-blue?logo=docker&logoColor=white)](https://github.com/IanWesterGitHub/aircraft-tracker/pkgs/container/aircraft-tracker)
+
 Watches a list of aircraft anywhere in the world, detects confirmed takeoffs and
 landings, and writes them to the log. Optionally, it also posts each event to X
 with a map card and aircraft photo.
