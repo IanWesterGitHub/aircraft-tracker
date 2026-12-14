@@ -21,7 +21,7 @@ from datetime import datetime, timezone, timedelta
 import config
 from config import (DB_PATH, MEDIA_DIR, HEADERS, POLL_INTERVAL_SECONDS,
                     POST_DELAY_SECONDS, POST_TO_X, X_ACCOUNT_NAME, WATCHLIST)
-from location_lookup import get_location_name
+from location_lookup import get_location_details
 from media_card import generate_media_card
 from x_poster import post_to_x, x_credentials_present
 import setup_places
@@ -166,6 +166,10 @@ def compose_tweet_text(event: dict) -> str:
     values = _SafeDict(
         reg=event["registration"],
         location=event["location"],
+        location_full=event.get("location_full") or event["location"],
+        region=event.get("region") or "",
+        country=event.get("country") or "",
+        flag=event.get("flag") or "",
         altitude=f"{altitude} ft" if altitude not in ("ground", "?", None, "None") else "low altitude",
         heading=heading_txt,
         heading_suffix=f", heading {heading_txt}" if heading_txt else "",
@@ -411,7 +415,8 @@ def handle_not_visible(conn, registration: str):
 
 def queue_event(conn, registration, event_type, event_time, altitude,
                  groundspeed, heading, lat, lon, aircraft_type, confirmed_via):
-    location = get_location_name(lat, lon)
+    place = get_location_details(lat, lon)
+    location = place["name"]
     post_after = (datetime.now(timezone.utc) + timedelta(seconds=POST_DELAY_SECONDS)).isoformat()
 
     cursor = conn.execute("""
@@ -434,6 +439,10 @@ def queue_event(conn, registration, event_type, event_time, altitude,
         "groundspeed": groundspeed,
         "heading": heading,
         "location": location,
+        "location_full": place["full"],
+        "region": place["region"],
+        "country": place["country"],
+        "flag": place["flag"],
         "aircraft_type": aircraft_type,
     }
 
@@ -505,15 +514,14 @@ def process_due_events(conn):
             print(f"[LOG ONLY{target}] {row['tweet_text']} (image: {row['media_path']})")
 
 
-def places_table_exists() -> bool:
+def places_table_current() -> bool:
+    """True if the places table exists and has the region/country columns."""
     if not os.path.exists(DB_PATH):
         return False
     conn = sqlite3.connect(DB_PATH)
     try:
-        row = conn.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name='places'"
-        ).fetchone()
-        return row is not None
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(places)")}
+        return {"admin1", "admin2", "country"} <= columns
     finally:
         conn.close()
 
@@ -523,8 +531,8 @@ def main():
     os.makedirs(config.DATA_DIR, exist_ok=True)
     os.makedirs(MEDIA_DIR, exist_ok=True)
 
-    if not places_table_exists():
-        print("Place-name table not found - building it now (one-off, about 1 minute)...")
+    if not places_table_current():
+        print("Place-name table missing or out of date - building it now (one-off, about 1 minute)...")
         setup_places.main()
 
     conn = get_connection()
