@@ -19,8 +19,8 @@ Runs as a single Python container. No API key is needed for the tracking itself.
 4. Events report the position from the **first** sighting of the change, not the confirming poll.
 5. If an aircraft reappears low down after more than 2 hours of silence while still marked
    airborne, a missed landing is assumed and a fresh takeoff is reported.
-6. The location is the nearest town or village from the offline GeoNames dataset, unless the
-   position is inside one of your `HOME_BASES`.
+6. The location is the nearest town or village from the offline GeoNames dataset, with its county
+   or state and country, unless the position is inside one of your `HOME_BASES`.
 7. A media card is drawn: an OpenStreetMap map with a pin pointing along the aircraft's heading,
    plus the aircraft photo from planespotters.net (with photographer credit), registration,
    place, time and key stats. Takeoffs are teal, landings amber. Landscape by default, or portrait.
@@ -104,6 +104,10 @@ Placeholders you can use in `TWEET_TAKEOFF` and `TWEET_LANDING`:
 |---|---|
 | `{reg}` | `G-ABCD` |
 | `{location}` | `Kidlington` |
+| `{location_full}` | `Kidlington, Oxfordshire, United Kingdom 🇬🇧` |
+| `{region}` | `Oxfordshire` (county in the UK and Ireland, state or province elsewhere; blank if unknown) |
+| `{country}` | `United Kingdom` |
+| `{flag}` | `🇬🇧` |
 | `{altitude}` | `1800 ft` (or `low altitude` if unknown) |
 | `{heading}` | `270°` (blank if unknown) |
 | `{heading_suffix}` | `, heading 270°` (blank if unknown) |
@@ -111,8 +115,8 @@ Placeholders you can use in `TWEET_TAKEOFF` and `TWEET_LANDING`:
 
 Defaults:
 
-- Takeoff: `{reg} has recently taken off at or near {location} and is currently at {altitude}{heading_suffix}.`
-- Landing: `{reg} has just landed at or near {location}.`
+- Takeoff: `{reg} has recently taken off at or near {location_full} and is currently at {altitude}{heading_suffix}.`
+- Landing: `{reg} has just landed at or near {location_full}`
 
 ## Files
 

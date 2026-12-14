@@ -71,13 +71,13 @@ X_API_SECRET = _str("X_API_SECRET")
 X_ACCESS_TOKEN = _str("X_ACCESS_TOKEN")
 X_ACCESS_TOKEN_SECRET = _str("X_ACCESS_TOKEN_SECRET")
 
-# Post wording. Placeholders: {reg} {location} {altitude} {heading}
-# {heading_suffix} {type}. See README for what each one produces.
+# Post wording. Placeholders: {reg} {location} {location_full} {region}
+# {country} {flag} {altitude} {heading} {heading_suffix} {type}. See README for what each one produces.
 TWEET_TAKEOFF = _str(
     "TWEET_TAKEOFF",
-    "{reg} has recently taken off at or near {location} and is currently at {altitude}{heading_suffix}.",
+    "{reg} has recently taken off at or near {location_full} and is currently at {altitude}{heading_suffix}.",
 )
-TWEET_LANDING = _str("TWEET_LANDING", "{reg} has just landed at or near {location}.")
+TWEET_LANDING = _str("TWEET_LANDING", "{reg} has just landed at or near {location_full}")
 
 # --- Media card ------------------------------------------------------
 MEDIA_CARD = _bool("MEDIA_CARD", True)

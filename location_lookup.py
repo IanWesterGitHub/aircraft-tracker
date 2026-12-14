@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """
 Turns a raw (lat, lon) position into a readable place name, e.g.
-"Windsor", or a named home base if one is configured (HOME_BASES).
+"Windsor", or a named home base if one is configured (HOME_BASES),
+plus the region and country around it, e.g.
+"Windsor, Berkshire, United Kingdom \U0001F1EC\U0001F1E7".
 Run this file directly to sanity-check it against a few coordinates.
 """
 
@@ -57,7 +59,7 @@ def nearest_place(lat, lon):
         lon_delta = radius_km / (111.0 * max(math.cos(math.radians(lat)), 0.1))
 
         rows = conn.execute("""
-            SELECT name, latitude, longitude
+            SELECT name, latitude, longitude, country_code, admin1, admin2, country
             FROM places
             WHERE latitude BETWEEN ? AND ?
               AND longitude BETWEEN ? AND ?
@@ -72,25 +74,76 @@ def nearest_place(lat, lon):
         return None  # nothing found even at 2000km - very unlikely
 
     best = min(rows, key=lambda r: haversine_km(lat, lon, r[1], r[2]))
-    name, place_lat, place_lon = best
-    return name
+    name, _lat, _lon, country_code, admin1, admin2, country = best
+    return {
+        "name": name,
+        "country_code": country_code or "",
+        "admin1": admin1 or "",
+        "admin2": admin2 or "",
+        "country": country or "",
+    }
+
+
+# Countries where the second-level region (county) is the one people
+# expect to see, e.g. "Dorset" rather than "England". Everywhere else
+# the first level is used: US state, Canadian province, French region.
+COUNTY_LEVEL_COUNTRIES = {"GB", "IE"}
+
+
+def pick_region(place) -> str:
+    if place["country_code"] in COUNTY_LEVEL_COUNTRIES and place["admin2"]:
+        return place["admin2"]
+    return place["admin1"] or place["admin2"]
+
+
+def flag_emoji(country_code: str) -> str:
+    """'GB' -> the UK flag emoji. Blank if the code isn't two letters."""
+    code = (country_code or "").upper()
+    if len(code) != 2 or not code.isalpha():
+        return ""
+    return "".join(chr(0x1F1E6 + ord(c) - ord("A")) for c in code)
+
+
+def get_location_details(lat, lon) -> dict:
+    """
+    The main entry point: give it a position, get back a dict:
+      name     - the town, or home base name ("St Leonards", "RAF Odiham")
+      region   - county/state ("Dorset"), blank if unknown
+      country  - "United Kingdom", blank if unknown
+      flag     - flag emoji, blank if unknown
+      full     - all of the above joined up:
+                 "St Leonards, Dorset, United Kingdom <flag>"
+    Home bases still use the nearest town's region and country.
+    """
+    unknown = {"name": "an unknown location", "region": "", "country": "",
+               "flag": "", "full": "an unknown location"}
+    if lat is None or lon is None:
+        return unknown
+
+    place = nearest_place(lat, lon)
+    home_base = check_home_base(lat, lon)
+    if not place:
+        if home_base:
+            return {**unknown, "name": home_base, "full": home_base}
+        return unknown
+
+    name = home_base or place["name"]
+    region = pick_region(place)
+    if region == name:
+        region = ""  # avoid "London, London, United Kingdom"
+    country = place["country"]
+    flag = flag_emoji(place["country_code"])
+
+    full = ", ".join(part for part in (name, region, country) if part)
+    if flag:
+        full = f"{full} {flag}"
+    return {"name": name, "region": region, "country": country,
+            "flag": flag, "full": full}
 
 
 def get_location_name(lat, lon) -> str:
-    """
-    The main entry point: give it a position, get back a readable
-    place name. Checks known home bases first, then falls back to
-    the nearest populated place.
-    """
-    if lat is None or lon is None:
-        return "an unknown location"
-
-    home_base = check_home_base(lat, lon)
-    if home_base:
-        return home_base
-
-    place = nearest_place(lat, lon)
-    return place if place else "an unknown location"
+    """Just the town or home base name, e.g. "St Leonards"."""
+    return get_location_details(lat, lon)["name"]
 
 
 if __name__ == "__main__":
@@ -102,4 +155,4 @@ if __name__ == "__main__":
         ("Scottish Borders", 55.753381, -3.071194),
     ] + [(f"Home base: {b['name']}", b["lat"], b["lon"]) for b in HOME_BASES]
     for label, lat, lon in test_points:
-        print(f"{label}: {get_location_name(lat, lon)}")
+        print(f"{label}: {get_location_details(lat, lon)['full']}")
