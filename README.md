@@ -3,6 +3,7 @@
 [![Build and publish image](https://github.com/IanWesterGitHub/aircraft-tracker/actions/workflows/docker.yml/badge.svg?branch=main)](https://github.com/IanWesterGitHub/aircraft-tracker/actions/workflows/docker.yml)
 [![License: MIT](https://img.shields.io/github/license/IanWesterGitHub/aircraft-tracker)](LICENSE)
 [![Image on GHCR](https://img.shields.io/badge/image-ghcr.io-blue?logo=docker&logoColor=white)](https://github.com/IanWesterGitHub/aircraft-tracker/pkgs/container/aircraft-tracker)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/iangwebster)
 
 Watches a list of aircraft anywhere in the world, detects confirmed takeoffs and
 landings, and writes them to the log. Optionally, it also posts each event to X
@@ -154,6 +155,14 @@ This project uses free services run by others. Please respect their terms:
 ADS-B data is public, but the people on board are not. Please don't use this to follow
 private individuals, or to post positions in a way that could put anyone at risk. The
 default 10-minute posting delay exists for that reason.
+
+## Support this project
+
+Aircraft Tracker is free to use. If you find it useful, you can buy me a coffee to help with development and hosting costs:
+
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/iangwebster)
+
+Donations support this software only. They don't pay for the data or photos, which come from the free services listed above.
 
 ## Credits
 
