@@ -40,27 +40,34 @@ STALE_AFTER_SECONDS = 2 * 60 * 60
 # a missed landing+takeoff - only low + stale together count).
 LOW_ALTITUDE_REAPPEARANCE_FT = 3000
 
-MIN_REQUEST_INTERVAL_SECONDS = 1.1
-_last_request_time = 0.0
+# adsb.fi allows 1 request per second. The gap is timed from when the
+# previous reply arrived, not from when that request was sent: a request
+# that is slow to connect reaches adsb.fi late, so timing from the send
+# can let the next one land less than a second behind it (HTTP 429).
+MIN_REQUEST_INTERVAL_SECONDS = 1.5
+_last_request_finished = None
 
 
-def _wait_for_rate_limit():
-    global _last_request_time
-    elapsed = time.monotonic() - _last_request_time
-    if elapsed < MIN_REQUEST_INTERVAL_SECONDS:
-        time.sleep(MIN_REQUEST_INTERVAL_SECONDS - elapsed)
-    _last_request_time = time.monotonic()
+def _rate_limited_get(url: str):
+    global _last_request_finished
+    if _last_request_finished is not None:
+        elapsed = time.monotonic() - _last_request_finished
+        if elapsed < MIN_REQUEST_INTERVAL_SECONDS:
+            time.sleep(MIN_REQUEST_INTERVAL_SECONDS - elapsed)
+    try:
+        return requests.get(url, headers=HEADERS, timeout=10)
+    finally:
+        # Also runs if the request fails or times out
+        _last_request_finished = time.monotonic()
 
 
 def lookup_aircraft(registration: str):
     url = f"https://opendata.adsb.fi/api/v2/registration/{registration}"
-    _wait_for_rate_limit()
-    response = requests.get(url, headers=HEADERS, timeout=10)
+    response = _rate_limited_get(url)
     if response.status_code == 429:
         print(f"[{registration}] got 429 despite spacing - waiting 5s and retrying once")
         time.sleep(5)
-        _wait_for_rate_limit()
-        response = requests.get(url, headers=HEADERS, timeout=10)
+        response = _rate_limited_get(url)
     response.raise_for_status()
     data = response.json()
     aircraft_list = data.get("ac", [])
